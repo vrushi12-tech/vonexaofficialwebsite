@@ -3,31 +3,27 @@ const crypto = require("crypto");
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// Generates a code like VNX-7K2M9Q
+// Generates a code like VNX-482915037264 (VNX + 12 digits)
 const generateClientCode = () => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no confusing chars (0/O, 1/I)
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[crypto.randomInt(chars.length)];
+  let digits = "";
+  for (let i = 0; i < 12; i++) {
+    digits += crypto.randomInt(10);
   }
-  return `VNX-${code}`;
+  return `VNX-${digits}`;
 };
 
-const sendEnquiryEmail = async (enquiry) => {
-  // create the code once; the confirmation email reuses the same one
-  if (!enquiry.clientCode) {
-    enquiry.clientCode = generateClientCode();
-  }
+const sendEnquiryEmail = async (enquiry, clientCode) => {
+  const code = clientCode || enquiry.clientCode || generateClientCode();
 
   const { data, error } = await resend.emails.send({
     from: "Vonexa <team@vonexa.in>",
     to: ["team@vonexa.in"],
     replyTo: enquiry.email,
-    subject: `New Client Enquiry - ${enquiry.name} (${enquiry.clientCode})`,
+    subject: `New Client Enquiry - ${enquiry.name} (${code})`,
     html: `
       <h2>New Client Enquiry</h2>
 
-      <p><strong>Client Code:</strong> ${enquiry.clientCode}</p>
+      <p><strong>Client Code:</strong> ${code}</p>
       <p><strong>Name:</strong> ${enquiry.name}</p>
       <p><strong>Email:</strong> ${enquiry.email}</p>
       <p><strong>Phone:</strong> ${enquiry.phone}</p>
@@ -44,10 +40,8 @@ const sendEnquiryEmail = async (enquiry) => {
   return data;
 };
 
-const sendClientConfirmationEmail = async (enquiry) => {
-  if (!enquiry.clientCode) {
-    enquiry.clientCode = generateClientCode();
-  }
+const sendClientConfirmationEmail = async (enquiry, clientCode) => {
+  const code = clientCode || enquiry.clientCode || generateClientCode();
 
   const { data, error } = await resend.emails.send({
     from: "Vonexa <team@vonexa.in>",
@@ -68,7 +62,7 @@ const sendClientConfirmationEmail = async (enquiry) => {
         </p>
 
         <p>
-          Your Client Code: <strong>${enquiry.clientCode}</strong><br>
+          Your Client Code: <strong>${code}</strong><br>
           Please quote this code in any future communication with us.
         </p>
 
@@ -112,7 +106,19 @@ const sendClientConfirmationEmail = async (enquiry) => {
   return data;
 };
 
+// Use this: creates ONE code and sends the same code to admin and client
+const sendEnquiryEmails = async (enquiry) => {
+  const clientCode = generateClientCode();
+
+  await sendEnquiryEmail(enquiry, clientCode);
+  await sendClientConfirmationEmail(enquiry, clientCode);
+
+  return clientCode; // save this in your database / Excel sheet
+};
+
 module.exports = {
+  generateClientCode,
   sendEnquiryEmail,
-  sendClientConfirmationEmail
+  sendClientConfirmationEmail,
+  sendEnquiryEmails
 };
