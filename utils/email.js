@@ -6,10 +6,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 // Generates a code like VNX-7K2M9Q
 const generateClientCode = () => {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no confusing chars (0/O, 1/I)
-  const bytes = crypto.randomBytes(6);
   let code = "";
   for (let i = 0; i < 6; i++) {
-    code += chars[bytes[i] % chars.length];
+    code += chars[crypto.randomInt(chars.length)];
   }
   return `VNX-${code}`;
 };
@@ -44,9 +43,6 @@ const sendEnquiryEmail = async (enquiry) => {
   console.log("Resend email ID:", data.id);
   return data;
 };
-
-module.exports = sendEnquiryEmail;
-
 
 const sendClientConfirmationEmail = async (enquiry) => {
   if (!enquiry.clientCode) {
@@ -116,8 +112,7 @@ const sendClientConfirmationEmail = async (enquiry) => {
   return data;
 };
 
-
 module.exports = {
   sendEnquiryEmail,
   sendClientConfirmationEmail
-}
+};
