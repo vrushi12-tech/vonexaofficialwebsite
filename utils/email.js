@@ -3,15 +3,18 @@ const crypto = require("crypto");
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// Generates a code like VNX-482915037264 (VNX + 12 digits)
+// Generates a code like VNX-482915037264
 const generateClientCode = () => {
   let digits = "";
+
   for (let i = 0; i < 12; i++) {
     digits += crypto.randomInt(10);
   }
+
   return `VNX-${digits}`;
 };
 
+// Admin Enquiry Email
 const sendEnquiryEmail = async (enquiry, clientCode) => {
   const code = clientCode || enquiry.clientCode || generateClientCode();
 
@@ -36,10 +39,12 @@ const sendEnquiryEmail = async (enquiry, clientCode) => {
     throw new Error(error.message);
   }
 
-  console.log("Resend email ID:", data.id);
+  console.log("Resend Admin Email ID:", data.id);
+
   return data;
 };
 
+// Client Confirmation Email
 const sendClientConfirmationEmail = async (enquiry, clientCode) => {
   const code = clientCode || enquiry.clientCode || generateClientCode();
 
@@ -106,14 +111,25 @@ const sendClientConfirmationEmail = async (enquiry, clientCode) => {
   return data;
 };
 
-// Use this: creates ONE code and sends the same code to admin and client
+// Main Function: ONE code for BOTH emails
 const sendEnquiryEmails = async (enquiry) => {
+
+  // Generate only ONE code for this new enquiry
   const clientCode = generateClientCode();
 
+  // Save the code in the enquiry object
+  enquiry.clientCode = clientCode;
+
+  // Send the SAME code to admin
   await sendEnquiryEmail(enquiry, clientCode);
+
+  // Send the SAME code to client
   await sendClientConfirmationEmail(enquiry, clientCode);
 
-  return clientCode; // save this in your database / Excel sheet
+  console.log("Generated Client Code:", clientCode);
+
+  // Return code to save in database
+  return clientCode;
 };
 
 module.exports = {
